@@ -14,8 +14,26 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -25,8 +43,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
@@ -35,6 +60,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.appcheck.configureAppCheck
+import com.example.appcheck.isFirebaseConfigured
 import com.example.auth.signOutUser
 import com.example.data.ai.FirebaseAxiomAiService
 import com.example.data.local.SharedPrefsAxiomPreferences
@@ -44,7 +70,10 @@ import com.example.ui.AxiomScreen
 import com.example.ui.AxiomViewModel
 import com.example.ui.CallScreen
 import com.example.ui.UiNotice
+import com.example.ui.components.CoreVisualState
+import com.example.ui.components.HexagonCore
 import com.example.ui.theme.AxiomTheme
+import com.example.ui.theme.LocalAxiomColors
 import com.example.ui.theme.ThemeMode
 import com.example.util.AndroidNetworkMonitor
 import com.example.voice.SpeechInputController
@@ -68,40 +97,117 @@ class MainActivity : ComponentActivity() {
         setContent {
             val context = LocalContext.current
             val prefs = remember(context) { SharedPrefsAxiomPreferences(context.applicationContext) }
-            var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
-
-            DisposableEffect(Unit) {
-                val listener = FirebaseAuth.AuthStateListener { auth ->
-                    currentUser = auth.currentUser
-                }
-                Firebase.auth.addAuthStateListener(listener)
-                onDispose {
-                    Firebase.auth.removeAuthStateListener(listener)
-                }
+            val firebaseReady = remember(context) { isFirebaseConfigured(context.applicationContext) }
+            val initialTheme = remember { prefs.getThemeMode() }
+            val initialIsDark = when (initialTheme) {
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
             }
 
-            val user = currentUser
-            if (user == null) {
-                val initialTheme = remember { prefs.getThemeMode() }
-                val isDark = when (initialTheme) {
-                    ThemeMode.DARK -> true
-                    ThemeMode.LIGHT -> false
-                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                }
-                ApplySystemBarColors(isDark)
+            if (!firebaseReady) {
+                ApplySystemBarColors(initialIsDark)
                 AxiomTheme(themeMode = initialTheme) {
-                    AuthScreen(
-                        onAuthSuccess = {
-                            currentUser = Firebase.auth.currentUser
-                        }
-                    )
+                    FirebaseConfigMissingScreen()
                 }
             } else {
-                key(user.uid) {
-                    AuthenticatedAxiomHost(
-                        userId = user.uid,
-                        prefs = prefs,
-                        onSignedOut = { currentUser = null }
+                var currentUser by remember {
+                    mutableStateOf(runCatching { Firebase.auth.currentUser }.getOrNull())
+                }
+
+                DisposableEffect(Unit) {
+                    val listener = FirebaseAuth.AuthStateListener { auth ->
+                        currentUser = auth.currentUser
+                    }
+                    runCatching { Firebase.auth.addAuthStateListener(listener) }
+                    onDispose {
+                        runCatching { Firebase.auth.removeAuthStateListener(listener) }
+                    }
+                }
+
+                val user = currentUser
+                if (user == null) {
+                    ApplySystemBarColors(initialIsDark)
+                    AxiomTheme(themeMode = initialTheme) {
+                        AuthScreen(
+                            onAuthSuccess = {
+                                currentUser = runCatching { Firebase.auth.currentUser }.getOrNull()
+                            }
+                        )
+                    }
+                } else {
+                    key(user.uid) {
+                        AuthenticatedAxiomHost(
+                            userId = user.uid,
+                            prefs = prefs,
+                            onSignedOut = { currentUser = null }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun FirebaseConfigMissingScreen() {
+        val colors = MaterialTheme.colorScheme
+        val extended = LocalAxiomColors.current
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            extended.atmosphereGlow.copy(alpha = if (extended.isDark) 0.65f else 0.78f),
+                            colors.background,
+                            colors.background
+                        )
+                    )
+                )
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(24.dp)
+                .testTag("firebase_config_missing_screen"),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 420.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                HexagonCore(
+                    state = CoreVisualState.ERROR,
+                    modifier = Modifier.size(124.dp),
+                    showOrbitTicks = false
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+                Text(
+                    text = stringResource(R.string.config_missing_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = colors.onBackground,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(R.string.config_missing_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(18.dp))
+                Surface(
+                    color = colors.surfaceContainerHigh,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = stringResource(R.string.config_missing_steps),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurface,
+                        modifier = Modifier.padding(16.dp)
                     )
                 }
             }

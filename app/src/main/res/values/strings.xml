@@ -97,4 +97,9 @@
     <string name="theme_light_notice">Light slate theme</string>
     <string name="theme_system_notice">Following system theme</string>
     <string name="chat_cleared_notice">Conversation log cleared</string>
+
+    <!-- Missing Firebase config fallback (e.g., GitHub CI build without google-services.json) -->
+    <string name="config_missing_title">Cloud Setup Required</string>
+    <string name="config_missing_body">This APK was built without Firebase configuration (google-services.json), which Axiom needs for Google Sign-In, synced history, and Gemini replies.</string>
+    <string name="config_missing_steps">To run Axiom properly:\n• Download the APK directly from AI Studio\'s Settings menu, or\n• Add your google-services.json as a GitHub secret named GOOGLE_SERVICES_JSON and re-run Build Axiom APK.</string>
 </resources>
