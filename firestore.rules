@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(value) {
+      return value is timestamp && value <= request.time;
+    }
+
+    function isValidChatMessage(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.role is string && data.role in ['USER', 'ASSISTANT'] &&
+             data.text is string && data.text.size() <= 32000 &&
+             data.failed is bool &&
+             data.errorKind is string &&
+             data.errorKind in ['NONE', 'NO_INTERNET', 'RATE_LIMIT', 'TIMEOUT', 'APP_CHECK', 'FAILED'] &&
+             (!('retryPrompt' in data) || (data.retryPrompt is string && data.retryPrompt.size() <= 8000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUserSettings(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.ttsEnabled is bool &&
+             data.themeMode is string && data.themeMode in ['DARK', 'LIGHT', 'SYSTEM'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/messages/{messageId} {
+      allow get: if isOwner(userId) && isValidId(messageId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(messageId) &&
+                       incoming().keys().hasAll(['userId', 'role', 'text', 'failed', 'errorKind', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'role', 'text', 'failed', 'errorKind', 'retryPrompt', 'createdAt', 'updatedAt']) &&
+                       isValidChatMessage(incoming(), userId);
+
+      allow update: if isValidChatMessage(incoming(), userId) &&
+                       isOwner(userId) &&
+                       isValidId(messageId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['text', 'failed', 'errorKind', 'retryPrompt', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(messageId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && isValidId(settingId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(settingId) &&
+                       incoming().keys().hasAll(['userId', 'ttsEnabled', 'themeMode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'ttsEnabled', 'themeMode', 'createdAt', 'updatedAt']) &&
+                       isValidUserSettings(incoming(), userId);
+
+      allow update: if isValidUserSettings(incoming(), userId) &&
+                       isOwner(userId) &&
+                       isValidId(settingId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['ttsEnabled', 'themeMode', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(settingId);
+    }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "entities": {
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single conversational turn or retryable error card in a user's Axiom chat history.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning user."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER", "ASSISTANT"],
+          "description": "Speaker role for the message."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body text (up to 32000 characters; empty for error cards)."
+        },
+        "failed": {
+          "type": "boolean",
+          "description": "True when the record represents a failed reply with an optional retry prompt."
+        },
+        "errorKind": {
+          "type": "string",
+          "enum": ["NONE", "NO_INTERNET", "RATE_LIMIT", "TIMEOUT", "APP_CHECK", "FAILED"],
+          "description": "Machine-readable failure category for error cards."
+        },
+        "retryPrompt": {
+          "type": "string",
+          "description": "Optional user prompt text to re-send when retrying a failed reply."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp; clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp; clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "role", "text", "failed", "errorKind", "createdAt", "updatedAt"]
+    },
+    "UserSettings": {
+      "title": "UserSettings",
+      "description": "Per-user preferences synced across devices for Axiom.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning user."
+        },
+        "ttsEnabled": {
+          "type": "boolean",
+          "description": "Whether Axiom reads replies aloud using low-pitch TTS."
+        },
+        "themeMode": {
+          "type": "string",
+          "enum": ["DARK", "LIGHT", "SYSTEM"],
+          "description": "Preferred visual theme mode."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp; clients must submit FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp; clients must submit FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "ttsEnabled", "themeMode", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "User-isolated Axiom chat messages ordered by creation time."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettings" },
+      "description": "User-isolated Axiom preferences document (e.g., preferences)."
+    }
+  }
+}

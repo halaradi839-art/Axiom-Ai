@@ -1,0 +1,100 @@
+<resources>
+    <string name="app_name">Axiom</string>
+    <string name="brand_wordmark">AXIOM</string>
+    <string name="core_content_description">Axiom hexagon core status indicator</string>
+
+    <!-- Status labels -->
+    <string name="status_standby">STANDBY</string>
+    <string name="status_thinking">THINKING</string>
+    <string name="status_streaming">TRANSMITTING</string>
+    <string name="status_listening">LISTENING</string>
+    <string name="status_speaking">SPEAKING</string>
+    <string name="status_error">INTERRUPTED</string>
+    <string name="status_offline">OFFLINE</string>
+
+    <!-- Top bar actions -->
+    <string name="action_tts_enable">Read replies aloud (low pitch)</string>
+    <string name="action_tts_disable">Mute spoken replies</string>
+    <string name="action_theme_toggle">Switch theme</string>
+    <string name="action_clear_chat">Clear chat</string>
+    <string name="action_stop_speaking">Stop speaking</string>
+    <string name="action_stop_generation">Stop response</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_sign_in_google">Sign in with Google</string>
+    <string name="action_start_call">Call Axiom</string>
+    <string name="action_end_call">End call</string>
+    <string name="action_mute_mic">Mute microphone</string>
+    <string name="action_unmute_mic">Unmute microphone</string>
+    <string name="action_toggle_captions">Toggle live captions</string>
+    <string name="action_interrupt_reply">Interrupt and speak</string>
+
+    <!-- Live voice call -->
+    <string name="call_title">AXIOM · VOICE LINK</string>
+    <string name="call_status_muted">MUTED</string>
+    <string name="call_status_ready">TAP MIC TO SPEAK</string>
+    <string name="call_companion_desc">Full-body original Axiom robotic companion</string>
+    <string name="call_captions_hint">Say something to begin the live conversation…</string>
+    <string name="call_mic_required">Microphone access is needed for live voice calls. You can return to chat to keep typing.</string>
+    <string name="call_back_to_chat">Return to chat</string>
+    <string name="call_voice_note">Deep synthetic voice · Foreground only</string>
+
+    <!-- Auth screen -->
+    <string name="auth_tagline">Cold precision. Honest limits.</string>
+    <string name="auth_description">Sign in with Google to synchronize your Axiom conversation log and voice preferences securely to your private cloud space.</string>
+
+    <!-- Clear chat confirmation dialog -->
+    <string name="clear_dialog_title">Purge conversation log?</string>
+    <string name="clear_dialog_body">This permanently removes every message stored on this device. No archive survives.</string>
+    <string name="clear_dialog_confirm">Clear chat</string>
+    <string name="clear_dialog_cancel">Keep log</string>
+
+    <!-- Empty state -->
+    <string name="empty_greeting_title">At your marginal disposal.</string>
+    <string name="empty_greeting_body">State your problem clearly. I prefer sharp questions over vague hope, though I will endure either.</string>
+    <string name="empty_scope_note">No phone control · No background listening · Private cloud sync</string>
+    <string name="suggestion_1">Explain quantum tunneling without poetry</string>
+    <string name="suggestion_2">Critique a weak argument politely</string>
+    <string name="suggestion_3">Write a crisp email declining a meeting</string>
+    <string name="suggestion_4">Debug a slow Kotlin coroutine loop</string>
+
+    <!-- Composer & speech -->
+    <string name="composer_placeholder">Transmit a message to Axiom…</string>
+    <string name="action_send">Send message</string>
+    <string name="action_mic_start">Speak your message</string>
+    <string name="action_mic_stop">Stop listening</string>
+    <string name="listening_banner_title">Listening on this tap only</string>
+    <string name="listening_banner_subtitle">Speak now — tap stop when finished</string>
+    <string name="mic_permission_denied_title">Microphone access declined</string>
+    <string name="mic_permission_denied_body">Speech input stays off until you allow microphone access. Typing remains fully available.</string>
+    <string name="mic_permission_settings">Settings</string>
+    <string name="mic_permission_dismiss">Dismiss</string>
+    <string name="speech_unavailable">Speech recognition is unavailable on this device. You can keep typing normally.</string>
+    <string name="tts_unavailable">Text-to-speech is unavailable on this device.</string>
+    <string name="tts_enabled_notice">Voice output on · Low pitch</string>
+    <string name="tts_disabled_notice">Voice output muted</string>
+
+    <!-- Error states -->
+    <string name="error_no_internet_title">No internet connection</string>
+    <string name="error_no_internet_body">Axiom cannot reach its inference uplink while offline. Reconnect and try again.</string>
+    <string name="error_rate_limit_title">Rate limit reached</string>
+    <string name="error_rate_limit_body">Too many requests arrived too quickly. Pause briefly, then retry your message.</string>
+    <string name="error_timeout_title">Response timed out</string>
+    <string name="error_timeout_body">The uplink went silent before completing the reply. Retry to request a fresh transmission.</string>
+    <string name="error_app_check_title">Service verification failed</string>
+    <string name="error_app_check_body">This session could not pass app attestation. Wait a moment or restart the app and try again.</string>
+    <string name="error_generic_title">Reply failed</string>
+    <string name="error_generic_body">Something interrupted the response before it could finish. Retry whenever you are ready.</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_copy">Copy</string>
+    <string name="copied_notice">Copied to clipboard</string>
+
+    <!-- Role labels -->
+    <string name="role_user">YOU</string>
+    <string name="role_axiom">AXIOM</string>
+
+    <!-- Theme labels -->
+    <string name="theme_dark_notice">Dark slate theme</string>
+    <string name="theme_light_notice">Light slate theme</string>
+    <string name="theme_system_notice">Following system theme</string>
+    <string name="chat_cleared_notice">Conversation log cleared</string>
+</resources>
