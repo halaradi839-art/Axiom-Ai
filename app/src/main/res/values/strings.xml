@@ -51,7 +51,7 @@
     <!-- Empty state -->
     <string name="empty_greeting_title">At your marginal disposal.</string>
     <string name="empty_greeting_body">State your problem clearly. I prefer sharp questions over vague hope, though I will endure either.</string>
-    <string name="empty_scope_note">No phone control · No background listening · Private cloud sync</string>
+    <string name="empty_scope_note">No phone control · No background listening · Saved on device</string>
     <string name="suggestion_1">Explain quantum tunneling without poetry</string>
     <string name="suggestion_2">Critique a weak argument politely</string>
     <string name="suggestion_3">Write a crisp email declining a meeting</string>
@@ -100,6 +100,6 @@
 
     <!-- Missing Firebase config fallback (e.g., GitHub CI build without google-services.json) -->
     <string name="config_missing_title">Cloud Setup Required</string>
-    <string name="config_missing_body">This APK was built without Firebase configuration (google-services.json), which Axiom needs for Google Sign-In, synced history, and Gemini replies.</string>
+    <string name="config_missing_body">This APK was built without Firebase configuration (google-services.json), which Axiom needs for Gemini replies.</string>
     <string name="config_missing_steps">To run Axiom properly:\n• Download the APK directly from AI Studio\'s Settings menu, or\n• Add your google-services.json as a GitHub secret named GOOGLE_SERVICES_JSON and re-run Build Axiom APK.</string>
 </resources>

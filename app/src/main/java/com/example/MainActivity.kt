@@ -38,10 +38,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,7 +51,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -61,11 +58,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.appcheck.configureAppCheck
 import com.example.appcheck.isFirebaseConfigured
-import com.example.auth.signOutUser
+import com.example.data.RoomChatRepository
 import com.example.data.ai.FirebaseAxiomAiService
+import com.example.data.local.AxiomDatabase
 import com.example.data.local.SharedPrefsAxiomPreferences
-import com.example.data.remote.FirestoreChatRepository
-import com.example.ui.AuthScreen
 import com.example.ui.AxiomScreen
 import com.example.ui.AxiomViewModel
 import com.example.ui.CallScreen
@@ -78,10 +74,6 @@ import com.example.ui.theme.ThemeMode
 import com.example.util.AndroidNetworkMonitor
 import com.example.voice.SpeechInputController
 import com.example.voice.TtsSpeaker
-import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.flow.collectLatest
 
 class MainActivity : ComponentActivity() {
@@ -111,39 +103,7 @@ class MainActivity : ComponentActivity() {
                     FirebaseConfigMissingScreen()
                 }
             } else {
-                var currentUser by remember {
-                    mutableStateOf(runCatching { Firebase.auth.currentUser }.getOrNull())
-                }
-
-                DisposableEffect(Unit) {
-                    val listener = FirebaseAuth.AuthStateListener { auth ->
-                        currentUser = auth.currentUser
-                    }
-                    runCatching { Firebase.auth.addAuthStateListener(listener) }
-                    onDispose {
-                        runCatching { Firebase.auth.removeAuthStateListener(listener) }
-                    }
-                }
-
-                val user = currentUser
-                if (user == null) {
-                    ApplySystemBarColors(initialIsDark)
-                    AxiomTheme(themeMode = initialTheme) {
-                        AuthScreen(
-                            onAuthSuccess = {
-                                currentUser = runCatching { Firebase.auth.currentUser }.getOrNull()
-                            }
-                        )
-                    }
-                } else {
-                    key(user.uid) {
-                        AuthenticatedAxiomHost(
-                            userId = user.uid,
-                            prefs = prefs,
-                            onSignedOut = { currentUser = null }
-                        )
-                    }
-                }
+                AxiomHost(prefs = prefs)
             }
         }
     }
@@ -234,34 +194,20 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun AuthenticatedAxiomHost(
-        userId: String,
-        prefs: SharedPrefsAxiomPreferences,
-        onSignedOut: () -> Unit
-    ) {
+    private fun AxiomHost(prefs: SharedPrefsAxiomPreferences) {
         val context = LocalContext.current
-        val scope = rememberCoroutineScope()
-        val credentialManager = remember(context) { CredentialManager.create(context) }
 
-        val repository = remember(userId) {
-            val db = FirebaseFirestore.getInstance(
-                context.applicationContext.getString(R.string.firestore_database_id)
-            )
-            FirestoreChatRepository(db = db, scopedUserId = userId)
+        val repository = remember(context) {
+            RoomChatRepository(AxiomDatabase.getInstance(context.applicationContext).messageDao())
         }
 
         val viewModel: AxiomViewModel = viewModel(
-            key = userId,
             factory = AxiomViewModel.factory(
                 repository = repository,
                 aiService = FirebaseAxiomAiService(),
                 preferences = prefs,
                 networkMonitor = AndroidNetworkMonitor(context.applicationContext),
-                speechOutput = TtsSpeaker(context.applicationContext),
-                remoteSettings = repository.observeSettings(),
-                onPersistSettings = { ttsEnabled, themeMode ->
-                    repository.saveSettings(ttsEnabled, themeMode)
-                }
+                speechOutput = TtsSpeaker(context.applicationContext)
             )
         )
 
@@ -476,17 +422,7 @@ class MainActivity : ComponentActivity() {
                         context.startActivity(intent)
                     },
                     onCopied = viewModel::notifyCopied,
-                    onSignOut = {
-                        mainHandler.removeCallbacksAndMessages(null)
-                        speechController.cancel()
-                        viewModel.exitCall()
-                        viewModel.stopSpeaking()
-                        signOutUser(
-                            credentialManager = credentialManager,
-                            scope = scope,
-                            onComplete = onSignedOut
-                        )
-                    },
+                    onSignOut = null,
                     onStartCall = {
                         viewModel.enterCall()
                         val granted = ContextCompat.checkSelfPermission(
