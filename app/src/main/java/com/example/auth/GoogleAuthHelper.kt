@@ -126,14 +126,40 @@ fun onGoogleSignInClicked(
                 onAuthError("Unexpected sign-in credential received.")
             }
         } catch (e: GetCredentialCancellationException) {
-            Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
-            onAuthCancelled()
+            val detail = e.message.orEmpty()
+            Log.w(TAG, "Google Sign-In flow cancelled or dismissed: $detail", e)
+            val looksLikeConfigError = detail.contains("28444") ||
+                detail.contains("developer", ignoreCase = true) ||
+                detail.contains("not set up", ignoreCase = true) ||
+                detail.contains("10:") ||
+                detail.contains("sha", ignoreCase = true)
+            if (looksLikeConfigError) {
+                onAuthError(formatGoogleSignInError(detail))
+            } else {
+                onAuthCancelled()
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Google Sign-In failed", e)
-            onAuthError(e.localizedMessage ?: "Google Sign-In failed. Please try again.")
+            Log.e(TAG, "Google Sign-In failed (${e.javaClass.simpleName}): ${e.message}", e)
+            val detail = e.localizedMessage ?: e.message ?: e.javaClass.simpleName
+            onAuthError(formatGoogleSignInError(detail))
         }
+    }
+}
+
+private fun formatGoogleSignInError(detail: String): String {
+    return if (detail.contains("28444") ||
+        detail.contains("developer", ignoreCase = true) ||
+        detail.contains("not set up", ignoreCase = true) ||
+        detail.contains("10:") ||
+        detail.contains("NoCredential", ignoreCase = true)
+    ) {
+        "Google Sign-In failed ($detail). This usually means the APK's signing SHA-1 isn't registered in Firebase for com.aistudio.axiom.qvkrtx."
+    } else if (detail.isBlank()) {
+        "Google Sign-In failed. Please try again."
+    } else {
+        "Google Sign-In failed: $detail"
     }
 }
 

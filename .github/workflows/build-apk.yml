@@ -49,15 +49,24 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Restore debug keystore
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
-          if [ -f debug.keystore.base64 ]; then
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > debug.keystore
+            echo "Restored debug.keystore from DEBUG_KEYSTORE_BASE64 secret."
+          elif [ -f debug.keystore.base64 ]; then
             tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+            echo "Restored debug.keystore from repo debug.keystore.base64."
           else
+            echo "::warning::debug.keystore.base64 not found! Generating a new keystore whose SHA-1 will NOT match Firebase Google Sign-In."
             keytool -genkeypair -v -keystore debug.keystore \
               -storepass android -alias androiddebugkey -keypass android \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
+          echo "APK signing fingerprint:"
+          keytool -list -v -keystore debug.keystore -storepass android -alias androiddebugkey | grep -E "SHA1:|SHA256:" || true
 
       - name: Restore google-services.json if configured
         env:
@@ -66,8 +75,13 @@ jobs:
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
             echo "Restored app/google-services.json from secret."
+            if grep -q "com.aistudio.axiom.qvkrtx" app/google-services.json; then
+              echo "Verified package com.aistudio.axiom.qvkrtx is present in google-services.json."
+            else
+              echo "::warning::google-services.json does not contain com.aistudio.axiom.qvkrtx!"
+            fi
           else
-            echo "GOOGLE_SERVICES_JSON secret not set; building without it."
+            echo "::warning::GOOGLE_SERVICES_JSON secret not set; building without Firebase config."
           fi
 
       - name: Ensure gradlew is executable
