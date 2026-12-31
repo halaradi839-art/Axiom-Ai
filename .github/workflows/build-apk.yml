@@ -35,7 +35,6 @@ jobs:
             echo "sdkmanager not found in $SDK_DIR"
             exit 1
           fi
-          echo "Using sdkmanager: $SDKMANAGER"
 
           set +o pipefail
           yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses > /dev/null 2>&1 || true
@@ -61,12 +60,30 @@ jobs:
         run: chmod +x gradlew
 
       - name: Build Debug APK
+        shell: bash
         run: |
+          set +o pipefail
           ./gradlew :app:assembleDebug \
             --no-daemon \
-            --stacktrace \
+            --no-configuration-cache \
+            --console=plain \
             -Dorg.gradle.jvmargs="-Xmx3072m -Dfile.encoding=UTF-8" \
-            -Dorg.gradle.workers.max=2
+            -Dorg.gradle.workers.max=2 2>&1 | tee build.log
+          EXIT_CODE=${PIPESTATUS[0]}
+          if [ "$EXIT_CODE" -ne 0 ]; then
+            echo "::group::Exact Gradle failure summary"
+            grep -nE "FAILURE:|What went wrong:|Execution failed for task|^e: |Caused by:|ERROR:" build.log -A 8 | tail -n 80 || tail -n 60 build.log
+            echo "::endgroup::"
+            exit "$EXIT_CODE"
+          fi
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-failure-log
+          path: build.log
+          if-no-files-found: ignore
 
       - name: Upload Axiom APK artifact
         uses: actions/upload-artifact@v4
